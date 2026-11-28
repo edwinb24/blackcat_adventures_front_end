@@ -1,11 +1,11 @@
 ---
 name: prepare-release
-description: Prepares the Black Cat Adventures release commits for the user to push. Runs the checks, builds the committed standalone output with yarn build:standalone, smoke-tests and screenshots the build locally, and makes the source commit and the "Standalone build" commit. Use when the user asks to prepare a release or a deploy, to commit changes so they are ready to push, or to get the site ready to go live. Never pushes.
+description: Prepares a Black Cat Adventures release from the latest main. Runs the checks, builds the committed standalone output once with yarn build:standalone, smoke-tests and screenshots the build locally, and commits only the build on a release/build-<date> branch for a pull request into main, before the release pull request from main into prod. Use when the user asks to prepare a release or a deploy, or to get the site ready to go live.
 ---
 
 # Prepare a release
 
-The server runs the committed `.next/standalone/`. On every push to `prod`, GitHub Actions (`.github/workflows/deploy.yml`) type checks and test-builds the code, then the server runs `git pull --ff-only origin prod`, clears its route cache and restarts the app with pm2. Pushing `main` never deploys. So a release is: the source changes, plus a fresh `yarn build:standalone`, committed on `main`, then a release pull request from `main` into `prod`. **You prepare the commits; the user pushes `main` and merges the release pull request.**
+The server runs the committed `.next/standalone/`. On every push to `prod`, GitHub Actions (`.github/workflows/deploy.yml`) type checks and test-builds the code, then the server runs `git pull --ff-only origin prod`, clears its route cache and restarts the app with pm2. Pushing `main` never deploys. So a release builds **once**, from the latest `main`: the source changes are already in `main` through their task pull requests, and this skill adds one fresh `yarn build:standalone`, merged into `main` through its own pull request. Then a release pull request from `main` into `prod` deploys it. This is the workspace's standard release procedure, with this site's own checks. **You prepare the build commit; the user pushes it, opens the pull requests and merges both.**
 
 The user's request to prepare a release is the approval for the `yarn build:standalone` in step 5. It doesn't approve anything else (packages, CMS changes, `next.config.ts` changes).
 
@@ -13,8 +13,8 @@ Run the steps in order. Stop and report to the user when a step fails; don't wor
 
 ## 1. Check the starting point
 
-- `git branch --show-current` must be `main`. If it isn't, ask the user.
-- `git status --short` must show only the changes that belong to this release. If there are unrelated changes, ask the user which ones belong; the build reads the whole working tree.
+- Update `main` (`git checkout main && git pull --ff-only origin main`) and create the branch `release/build-<release_date>` from it.
+- `git status --short` must be empty, apart from untracked files the build never reads (such as `project_documents/`). Source changes that aren't in `main` yet go through their own task pull request first; ask the user about any you find, because the build reads the whole working tree.
 - `.next/standalone/` must be unchanged (`git status --short -- .next/standalone` is empty). If it already has changes, ask the user before going on.
 - Every code change in the release has an **APPROVED** verdict from `code-reviewer`. If not, run the review first (`AGENTS.md`, delegation workflow).
 
@@ -66,16 +66,14 @@ Only when the release can change what a page looks like (CSS, markup, props, or 
 
 ## 7. Check what will be committed
 
-- `git status --short` and `git diff --stat`: only the release's source files and `.next/standalone/` changed.
+- `git status --short` and `git diff --stat`: only `.next/standalone/` changed.
 - Nothing from `.env*` is staged or tracked (`git ls-files | grep -i '\.env'` prints nothing).
-- No secret appears in the diff of the source files.
 
 ## 8. Commit
 
-1. **Source commit:** stage the release's source files by path (never `git add -A` for the whole repository) and commit them with a message that says what changed and why.
-2. **Build commit:** `git add -A -- .next/standalone`, then commit with the message `Standalone build`.
-3. End each commit message with the attribution lines the session gives (for example a `Co-Authored-By:` trailer).
-4. **Never push.** Codex has no GitHub credentials on this computer.
+1. **Build commit:** `git add -A -- .next/standalone`, check that `git diff --cached --name-only` lists only `.next/standalone/` paths, then commit with the message `Standalone build for the <release_date> release`.
+2. End the commit message with the attribution lines the session gives (for example a `Co-Authored-By:` trailer).
+3. **Never push.** Codex has no GitHub credentials on this computer.
 
 CMS content changes don't need a release: pages refresh from the CMS every 60 seconds (`backend-rules.md` section 4).
 
@@ -83,11 +81,10 @@ CMS content changes don't need a release: pages refresh from the CMS every 60 se
 
 Tell the user:
 
-1. The commits, with their hashes and one line each.
-2. The command to run on their PC: `git push origin main`. This doesn't deploy.
-3. How to release: open a pull request from `main` into `prod` (on GitHub, **Pull requests → New pull request**, base `prod`, compare `main`), and merge it with **Create a merge commit**, never squash or rebase.
-4. What happens next: the merge pushes to `prod`, and GitHub Actions checks the code, then deploys. Every push to `prod` deploys, even one that changes only documentation.
-5. That you can check the live site when they say the deploy has finished.
+1. The commit, with its hash, and the command to run on their PC: `git push -u origin release/build-<release_date>`. Then they open a pull request into `main` titled `Standalone build for the <release_date> release` and merge it. Merging it into `main` doesn't deploy. If any other pull request merges into `main` before it, the build is out of date: start again at step 1.
+2. After they merge it, how to release: open a pull request from `main` into `prod` (on GitHub, **Pull requests → New pull request**, base `prod`, compare `main`), and merge it with **Create a merge commit**, never squash or rebase.
+3. What happens next: the merge pushes to `prod`, and GitHub Actions checks the code, then deploys. Every push to `prod` deploys, even one that changes only documentation.
+4. That you can check the live site when they say the deploy has finished.
 
 ## 10. After the deploy (when the user asks)
 
