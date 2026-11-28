@@ -64,13 +64,16 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 
 ## Deploy on Digital Ocean with Apache
 
-1. Build application locally using the command:
+Task pull requests into `main` carry source changes only. A release builds the app **once**, from the latest `main`, so the build always matches the code being released.
+
+1. Start a build branch from the latest `main` and build the standalone app:
    ```
+   git checkout main && git pull --ff-only origin main && git checkout -b release/build-<release_date>
    yarn build:standalone
    ```
-This will build the application standalone. The standalone build is saved to the `.next/` directory, but it is not part of the git ignore, so it will show when commiting the code to GitHub.
+   Make sure to replace `<release_date>` with today's date, for example `2026-11-28`. The standalone build is saved to `.next/standalone/`, which is committed: the server runs it.
 
-2. Push changes on main. This doesn't deploy. To release, open a pull request from `main` into `prod` on GitHub (**Pull requests → New pull request**, base `prod`, compare `main`) and merge it with **Create a merge commit**, never squash or rebase. The merge pushes to `prod`, and the GitHub Actions workflow checks the code, then deploys automatically. To deploy manually, merge the release pull request first, then run these commands on the server as the `deployer` user:
+2. Commit only `.next/standalone/` (`git add -A -- .next/standalone`), push the branch, open a pull request into `main` and merge it. This doesn't deploy. If another pull request was merged into `main` after step 1, the build is out of date: start again at step 1. To release, open a pull request from `main` into `prod` on GitHub (**Pull requests → New pull request**, base `prod`, compare `main`) and merge it with **Create a merge commit**, never squash or rebase. The merge pushes to `prod`, and the GitHub Actions workflow checks the code, then deploys automatically. To deploy manually, merge the release pull request first, then run these commands on the server as the `deployer` user:
 
    ```
    cd /var/www/blackcat_adventures_front_end/
