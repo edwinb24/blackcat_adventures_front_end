@@ -66,6 +66,8 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 
 Task pull requests into `main` carry source changes only. A release builds the app **once**, from the latest `main`, so the build always matches the code being released.
 
+**Who merges:** Claude may approve and merge a small or medium task pull request, or a release's build pull request, into `main` with the `model-edwinb24` account. It does this only after a separate review finds no problem and the required check passes. The developer merges large tasks, any change to `.github/` or `.claude/settings*`, and every release pull request into `prod`.
+
 1. Start a build branch from the latest `main` and build the standalone app:
    ```
    git checkout main && git pull --ff-only origin main && git checkout -b release/build-<release_date>
