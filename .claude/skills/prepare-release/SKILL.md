@@ -81,7 +81,7 @@ CMS content changes don't need a release: pages refresh from the CMS every 60 se
 
 Tell the user:
 
-1. The build pull request link, and whether you merged it (the `release` skill says when you may) or the user still has to. Merging it into `main` doesn't deploy. If any other pull request merges into `main` before it, the build is out of date: start again at step 1.
+1. The build pull request link, and whether the `merging-agent` merged it or the user still has to. Merging it into `main` doesn't deploy. If any other pull request merges into `main` before it, the build is out of date: start again at step 1.
 2. After it is merged, how to release: open a pull request from `main` into `prod` (on GitHub, **Pull requests → New pull request**, base `prod`, compare `main`), and merge it with **Create a merge commit**, never squash or rebase. You may open it for them with `gh pr create --base prod --head main --title "Release <release_date>" --body "Release main to prod"`, replacing `<release_date>` with today's date. The user always merges it.
 3. What happens next: the merge pushes to `prod`, and GitHub Actions checks the code, then deploys. Every push to `prod` deploys, even one that changes only documentation.
 4. That you can check the live site when they say the deploy has finished.
