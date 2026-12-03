@@ -66,7 +66,7 @@ Only the main agent changes the CMS, and only when the user asks. Subagents neve
 Every change goes through a pull request into `main`, whatever its size. The steps are in the `task-development` skill of the Active Projects workspace (`../.claude/skills/task-development/`), and the sizes are in its `project-development` skill.
 
 - **Verified:** in small, medium and large tasks, the success criteria in Highground Manager are a checklist. The verifying agent (`code-reviewer`) ticks each line it confirmed, and the task is verified when every line is ticked.
-- **Tiny and small:** the `merging-agent` (Opus) merges the pull request, or asks for a human review.
+- **Tiny and small:** the `merging-agent` (Opus) merges the pull request without the user, or makes the task medium.
 - **Medium and large:** the user reviews and merges the pull request. The user also merges every pull request into `prod`.
 - The agent that does the task, the verifying agent and the merging agent are always different agents.
 - Where the skill or the `merging-agent` isn't available (for example in a cloud session), the user merges.
@@ -111,8 +111,8 @@ Make sure to replace `<module_slug>` with the slug of the module page you want t
 
 When the user asks for a release, run `/prepare-release`. The steps are in `.claude/skills/prepare-release/SKILL.md`. A request to prepare a release is also the approval for the `yarn build:standalone` it runs.
 
-- **The server runs the committed build.** On every push to `prod` (a release pull request from `main`, merged with a merge commit), the workflow `.github/workflows/deploy.yml` type checks and test-builds the code, then the server runs `git pull --ff-only`, clears its route cache and restarts the app with pm2. The workflow has no path filter: every push to `prod` deploys, including pushes that only change documentation.
-- **One build per release.** Source changes reach `main` through task pull requests, without a build. A release builds once from the latest `main`, commits only `.next/standalone/` on a `release/build-<release_date>` branch, merges it into `main` through its own pull request, then opens the release pull request from `main` into `prod`. `README.md` says who merges each kind of pull request; the user always merges the release pull request.
+- **The server runs the committed build.** On every push to `prod` (a release pull request, merged with a merge commit), the workflow `.github/workflows/deploy.yml` type checks and test-builds the code, then the server runs `git pull --ff-only`, clears its route cache and restarts the app with pm2. The workflow has no path filter: every push to `prod` deploys, including pushes that only change documentation.
+- **One build per release.** Source changes reach `main` through task pull requests, without a build. A release builds once from the latest `main`, commits only `.next/standalone/` on a `release/<release_date>` branch, then opens the release pull request from that branch into `prod`. The build never goes into `main`. `README.md` says who merges each kind of pull request; the user always merges the release pull request.
 - **CMS edits don't need a release.** Pages are prebuilt and refresh from the CMS every 60 seconds, so a change made in WordPress shows on the site within about a minute, after one visit (`backend-rules.md` section 4).
 - **To test a build without releasing it,** restore the committed output afterwards: `git restore -- .next/standalone`, then remove the new untracked build files with `git clean -fd -- .next/standalone`.
 
