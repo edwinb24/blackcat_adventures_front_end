@@ -82,7 +82,7 @@ CMS content changes don't need a release: pages refresh from the CMS every 60 se
 Tell the user:
 
 1. The commit, with its hash, and the command to run on their PC: `git push -u origin release/<release_date>`.
-2. How to release: open a pull request from `release/<release_date>` into `prod` (on GitHub, **Pull requests → New pull request**, base `prod`, compare the release branch), and merge it with **Create a merge commit**, never squash or rebase.
+2. How to release: open a pull request from `release/<release_date>` into `prod` (on GitHub, **Pull requests → New pull request**, base `prod`, compare the release branch). The comparison `main...release/<release_date>` must show only `.next/standalone`. Merge it with **Create a merge commit**, never squash or rebase. GitHub shows it as blocked by "Prod Owner Only", so they tick the bypass option.
 3. What happens next: the merge pushes to `prod`, and GitHub Actions checks the code, then deploys. Every push to `prod` deploys, even one that changes only documentation.
 4. That you can check the live site when they say the deploy has finished.
 
