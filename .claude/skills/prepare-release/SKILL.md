@@ -16,7 +16,7 @@ Run the steps in order. Stop and report to the user when a step fails; don't wor
 - Update `main` (`git checkout main && git pull --ff-only origin main`) and create the branch `release/build-<release_date>` from it.
 - `git status --short` must be empty, apart from untracked files the build never reads (such as `project_documents/`). Source changes that aren't in `main` yet go through their own task pull request first; ask the user about any you find, because the build reads the whole working tree.
 - `.next/standalone/` must be unchanged (`git status --short -- .next/standalone` is empty). If it already has changes, ask the user before going on.
-- Every code change in the release has an **APPROVED** verdict from `code-reviewer`. If not, run the review first (`CLAUDE.md`, delegation workflow).
+- Every code change in the release has an **APPROVED** verdict from `code-reviewer`, or comes from a tiny task that the `merging-agent` or the user merged. If not, run the review first (`CLAUDE.md`, delegation workflow).
 
 ## 2. Run the checks
 
