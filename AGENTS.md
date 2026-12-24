@@ -21,7 +21,7 @@ Black Cat Adventures website (blackcat-adventures.com): TTRPG modules, organized
 | Content-model migrations | `.claude/rules/database/migration-rules.md` |
 | Testing: tools, configuration, placement, style | `.claude/rules/testing/testing-rules.md` |
 | Testing: required tests and coverage thresholds | `.claude/rules/testing/test-coverage-rules.md` |
-| Releases | the `release` skill of the Active Projects workspace (`../.claude/skills/release/SKILL.md`, with this site's checks in its `blackcat.md`) |
+| Releases | the `release` skill of the Active Projects workspace (`../.agents/skills/release/SKILL.md`, with this site's checks in its `blackcat.md`) |
 | Subagent definitions | `.codex/agents/*.toml` |
 | Permission guardrails (package installs, builds, protected files) | `.claude/settings.json` |
 
@@ -71,7 +71,7 @@ Every change goes through a pull request into `main`, whatever its size (tiny, s
 
 - **Formatting:** 4 spaces, no semicolons, single quotes (JSX attributes too), `{noBracketSpacing}`, trailing commas, `x => ...`, 80 columns.
 - **Names:** long, descriptive names, with no abbreviations and no word-plus-abbreviation mixes (`ind` → `index`, `deltaMs` → `timeSincePreviousFrame`). Routes are kebab-case, component folders snake_case, components PascalCase, constants and enums UPPER_SNAKE_CASE. GraphQL operations follow this project's own format (`api-rules.md` section 1).
-- **Comments:** a one-line purpose comment above every named function, and no other comments. Any other comment an agent thinks is truly necessary goes to the main agent for a decision. The main agent lists every such request, with its location and decision, at the end of the reply (see `general-rules.md` section 9).
+- **Comments:** a one-line purpose comment above every named function, and no other comments. Any other comment an agent thinks is truly necessary goes to the main agent for a decision. The main agent reports every such request (see `general-rules.md` section 9).
 - **Shared locations:** types in `src/app/SharedTypes.ts`, all constants in `src/app/utils/constants.tsx`, helpers in `src/app/utils/<domain>Handler.ts`, icons in `src/app/utils/icons/`. Imports use the aliases `@/components/...`, `@/shared_components/...`, `@/utils/...` and `@/SharedTypes`.
 - **CMS HTML:** always through `parseCmsHtml()` from `@/utils/htmlHandler`, which sanitizes it. Never call `html-react-parser` directly and never use `dangerouslySetInnerHTML`.
 - **Styling:** plain CSS only. Custom icons are plain `<svg>` components, and MUI icons are used only inside client components. Fonts load only with `next/font` in `src/app/layout.tsx`. The only media query for new CSS is `@media only screen and (max-width: 850px)`. Legacy CSS values are changed only in visual tasks, with before and after screenshots.
@@ -103,7 +103,7 @@ Make sure to replace `<module_slug>` with the slug of the module page you want t
 
 ## Preparing a release
 
-The user pushes; you prepare the commits. When the user asks for a release, follow the `release` skill of the Active Projects workspace (`../.claude/skills/release/SKILL.md`, with this site's checks in its `blackcat.md`). Where that skill isn't available (for example in a cloud session), follow "Deploy on Digital Ocean with Apache" in `README.md`. A request for a release is also the approval for the `yarn build:standalone` it runs. The user merges the release pull request.
+The user pushes; you prepare the commits. In a release, stop after the build commit and give the user the filled-in push and pull request commands, because Codex has no GitHub credentials on this computer. When the user asks for a release, follow the `release` skill of the Active Projects workspace (`../.agents/skills/release/SKILL.md`, with this site's checks in its `blackcat.md`). Where that skill isn't available (for example in a cloud session), follow "Deploy on Digital Ocean with Apache" in `README.md`. A request for a release is also the approval for the `yarn build:standalone` it runs. The user merges the release pull request.
 
 - **The server runs the committed build.** On every push to `prod` (a release pull request, merged with a merge commit), the workflow `.github/workflows/deploy.yml` type checks and test-builds the code, then the server runs `git pull --ff-only`, clears its route cache and restarts the app with pm2. The workflow has no path filter: every push to `prod` deploys, including pushes that only change documentation.
 - **One build per release.** Source changes reach `main` through task pull requests, without a build. A release builds once from the latest `main`, commits only `.next/standalone/` on a `release/<release_date>` branch, then opens the release pull request from that branch into `prod`. The build never goes into `main`.
@@ -129,7 +129,7 @@ The user pushes; you prepare the commits. When the user asks for a release, foll
 - **The app:** the server runs the committed `.next/standalone/server.js` with pm2 on port 3000, behind Apache. The read-only user can't see pm2's status or logs.
 - **Secrets:** never read or print `.env` files, `wp-config.php` or other secrets on the server, even where file permissions allow it.
 - **Changes:** for anything that changes the server (restarts, editing files, installs, deploys by hand), describe it and give the user the command to run as their own account. Don't ask them to widen the read-only user's permissions. The manual deploy steps are in `README.md`.
-- **After a deploy:** check every route over HTTPS. Use SSH only if HTTPS checks can't answer the question.
+- **After a release:** follow phase 3 of the `release` skill: one read-only SSH call for the live version, then every route over HTTPS. For any other check of the site, use SSH only if HTTPS checks can't answer the question.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
