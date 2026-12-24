@@ -66,7 +66,7 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 
 Task pull requests into `main` carry source changes only. A release builds the app **once**, from the latest `main`, so the build always matches the code being released.
 
-**Who merges:** tiny and small task pull requests go to a merging agent (Claude Opus), which is never the agent that worked on the change or verified it. It merges them into `main` with the `model-edwinb24` account, or makes the task medium, so that the developer reviews and merges it. The required check passes first. The developer merges medium and large tasks, any change to `.github/` or `.claude/settings*`, and every release pull request into `prod`.
+**Who merges:** tiny and small task pull requests go to a merging agent (Claude Opus), which is never the agent that worked on the change or verified it. It merges them into `main` with the `model-edwinb24` account, or makes the task medium, so that the developer reviews and merges it. The required check passes first. The developer merges medium and large tasks, any change to `.github/`, a `CLAUDE.md` or `.claude/`, and every release pull request into `prod`.
 
 1. Start a release branch from the latest `main`, and merge `prod` into it so that the release pull request has no conflict:
    ```

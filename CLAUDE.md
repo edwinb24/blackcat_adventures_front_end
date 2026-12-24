@@ -21,7 +21,7 @@ Black Cat Adventures website (blackcat-adventures.com): TTRPG modules, organized
 | Content-model migrations | `.claude/rules/database/migration-rules.md` |
 | Testing: tools, configuration, placement, style | `.claude/rules/testing/testing-rules.md` |
 | Testing: required tests and coverage thresholds | `.claude/rules/testing/test-coverage-rules.md` |
-| Preparing a release commit | `.claude/skills/prepare-release/SKILL.md` (run it with `/prepare-release`) |
+| Releases | the `release` skill of the Active Projects workspace (`../.claude/skills/release/SKILL.md`, with this site's checks in its `blackcat.md`) |
 | Subagent definitions | `.claude/agents/*.md` |
 | Permission guardrails (package installs, builds, protected files) | `.claude/settings.json` |
 
@@ -54,7 +54,7 @@ Only the main agent changes the CMS, and only when the user asks. Subagents neve
    2. `backend-developer`, for queries, data loading and actions. Its data contract goes to the frontend.
    3. `frontend-developer`, for components and CSS.
    4. `qa-engineer`, for the tests the coverage rules require.
-   5. `code-reviewer`, **always last, after any code change**.
+   5. `code-reviewer`, **always last, after any code change**. When the work goes through the `task-development` skill, its review of the pull request (`merge.md`, M2) is this review: run `code-reviewer` once per version of the pull request, not another time before it opens.
 2. **Pass context forward.** Give each agent the relevant output of the previous one: the spec, the data contract, the list of changed files.
 3. **Review loop.** If `code-reviewer` returns **CHANGES REQUESTED**, send each finding to the owning agent named in the finding, then run `code-reviewer` again. Report the work as done only after an **APPROVED** verdict.
 4. **Small edits.** For a trivial edit (a typo, a one-line change) you may work directly, but you must still follow every rule and still run `code-reviewer` on the change.
@@ -86,11 +86,11 @@ Every change goes through a pull request into `main`, whatever its size. The ste
 - **No deprecated code:** never use deprecated APIs, types, CSS, HTML, config options, packages or workflow syntax, and replace the deprecated code in any file you modify (`general-rules.md` section 2).
 - **Effects and timers:** `useEffect` and `setTimeout` are heavily discouraged. Derive values during render, use event handlers, CSS, refs or the server first, and get the main agent's approval before writing either one (`frontend-rules.md` section 5).
 - **Protected files:** never hand-edit generated GraphQL files, `.next/standalone/`, `yarn.lock` or `.env*`.
-- **Builds:** the only build you may run is `yarn build:standalone`. It rewrites the committed `.next/standalone/`, which the server runs. Never run plain `yarn build` or `next build`: they also write `.next/standalone/` but leave out its static files. (GitHub Actions runs `yarn build` as a check, so the script stays.) For verification, use `yarn lint` and `yarn typecheck`.
+- **Builds:** only a release builds, with `yarn build:standalone`. Tasks never build. It rewrites the committed `.next/standalone/`, which the server runs. Never run plain `yarn build` or `next build`: they also write `.next/standalone/` but leave out its static files. (GitHub Actions runs `yarn build` as a check, so the script stays.) For verification, use `yarn lint` and `yarn typecheck`.
 
 ## Commands
 
-`yarn dev` · `yarn build:standalone` · `node .next/standalone/server.js` (run the standalone build) · `yarn lint` · `yarn typecheck` · `yarn codegen` (needs the CMS to be reachable) · `yarn jest` (once installed) · `yarn playwright test` (once installed)
+`yarn dev` · `yarn build:standalone` (releases only) · `node .next/standalone/server.js` (run the standalone build) · `yarn lint` · `yarn typecheck` · `yarn codegen` (needs the CMS to be reachable) · `yarn jest` (once installed) · `yarn playwright test` (once installed)
 
 ### Suggesting commands with values to replace
 
@@ -109,12 +109,11 @@ Make sure to replace `<module_slug>` with the slug of the module page you want t
 
 ## Preparing a release
 
-When the user asks for a release, run `/prepare-release`. The steps are in `.claude/skills/prepare-release/SKILL.md`. A request to prepare a release is also the approval for the `yarn build:standalone` it runs.
+When the user asks for a release, follow the `release` skill of the Active Projects workspace (`../.claude/skills/release/SKILL.md`, with this site's checks in its `blackcat.md`). Where that skill isn't available (for example in a cloud session), follow "Deploy on Digital Ocean with Apache" in `README.md`. A request for a release is also the approval for the `yarn build:standalone` it runs. The user merges the release pull request.
 
 - **The server runs the committed build.** On every push to `prod` (a release pull request, merged with a merge commit), the workflow `.github/workflows/deploy.yml` type checks and test-builds the code, then the server runs `git pull --ff-only`, clears its route cache and restarts the app with pm2. The workflow has no path filter: every push to `prod` deploys, including pushes that only change documentation.
 - **One build per release.** Source changes reach `main` through task pull requests, without a build. A release builds once from the latest `main`, commits only `.next/standalone/` on a `release/<release_date>` branch, then opens the release pull request from that branch into `prod`. The build never goes into `main`. `README.md` says who merges each kind of pull request; the user always merges the release pull request.
 - **CMS edits don't need a release.** Pages are prebuilt and refresh from the CMS every 60 seconds, so a change made in WordPress shows on the site within about a minute, after one visit (`backend-rules.md` section 4).
-- **To test a build without releasing it,** restore the committed output afterwards: `git restore -- .next/standalone`, then remove the new untracked build files with `git clean -fd -- .next/standalone`.
 
 ## Working on the CMS
 
