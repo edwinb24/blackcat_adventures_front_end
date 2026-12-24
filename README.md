@@ -66,7 +66,7 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 
 Task pull requests into `main` carry source changes only. A release builds the app **once**, from the latest `main`, so the build always matches the code being released.
 
-**Who merges:** tiny and small task pull requests go to a merging agent (Claude Opus), which is never the agent that worked on the change or verified it. It merges them into `main` with the `model-edwinb24` account, or makes the task medium, so that the developer reviews and merges it. The required check passes first. The developer merges medium and large tasks, any change to `.github/` or `.claude/settings*`, and every release pull request into `prod`.
+**Who merges:** tiny and small task pull requests go to a merging agent (Claude Opus), which is never the agent that worked on the change or verified it. It merges them into `main` with the `model-edwinb24` account, or makes the task medium, so that the developer reviews and merges it. The required check passes first. The developer merges medium and large tasks, any change to `.github/`, a `CLAUDE.md` or `.claude/`, and every release pull request into `prod`.
 
 1. Start a release branch from the latest `main`, and merge `prod` into it so that the release pull request has no conflict:
    ```
@@ -74,7 +74,11 @@ Task pull requests into `main` carry source changes only. A release builds the a
    git diff --quiet origin/main HEAD -- ':/' ':(top,exclude).next/standalone' && echo CLEAN
    ```
    Make sure to replace `<release_date>` with today's date, for example `2026-12-03`. The last command must print `CLEAN`. If it doesn't, or the merge has a conflict, `prod` has a change that `main` doesn't have: put that change into `main` with a task pull request first, then start again.
-2. Build the standalone app:
+2. Check that the contact form key is in `.env`. This command must print `1`; otherwise stop, because the contact form in the build can't send:
+   ```
+   grep -c '^NEXT_PUBLIC_W3FORMS_ACCESS_KEY=.' .env
+   ```
+   Then build the standalone app:
    ```
    yarn build:standalone
    ```
@@ -107,4 +111,4 @@ Task pull requests into `main` carry source changes only. A release builds the a
    pm2 restart blackcat-adventures
    ```
 
-8. Verify the application is running successfully by checking the website.
+8. Verify the application on https://blackcat-adventures.com: `/`, `/about-us`, `/contact-us`, `/dming-services`, `/module`, one module page and `/organized-events` open without an error message, and a module page that doesn't exist returns 404.
