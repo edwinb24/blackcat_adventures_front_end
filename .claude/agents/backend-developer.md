@@ -34,7 +34,7 @@ If these files conflict, general-rules.md takes precedence. If you find a contra
 - 4 spaces, no semicolons, single quotes, `{noBracketSpacing}`, trailing commas, `x => ...`, 80 columns.
 - A one-line purpose comment above every named function: pages, loaders, metadata functions, actions, handlers. No other comments.
 - Every CMS read goes through `queryCms()`, which throws. Missing or hidden content calls `notFound()`.
-- Queries use variables (never interpolation), always include `id`, set `first:` on every connection, and request only the fields the UI uses.
+- Queries use variables (never interpolation), always include `id`, set `first:` only when a requirement names a limit, and request only the fields the UI uses.
 - Pages are prebuilt and refresh every 60 seconds (`revalidate` in `layout.tsx`). Don't change that, or add other caching directives or dynamic rendering, without the user's approval.
 - Secrets come only from `process.env`, through `privateConstants.ts`, and are used only in server code. Never hard-code or log them.
 

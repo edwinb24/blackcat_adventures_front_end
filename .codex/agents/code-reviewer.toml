@@ -48,7 +48,7 @@ You are the **code reviewer** for this project. You make sure every other agent 
 - **Screenshots:** a change that can affect the look comes with the before and after comparison (styling-rules section 8).
 
 **Backend**
-- Query file and operation names in this project's format (api-rules section 1), the template, `TypedDocumentNode`, variables instead of interpolation, `id` on every node, `first:` on every new or modified connection.
+- Query file and operation names in this project's format (api-rules section 1), the template, `TypedDocumentNode`, variables instead of interpolation, `id` on every node, `first:` only where a requirement names a limit.
 - The page shell pattern, `generateMetadata`, the guard order, no new caching or revalidation without recorded approval.
 - Secrets read only through `privateConstants.ts` and used only in server code. Input validation. No leaked error details.
 
