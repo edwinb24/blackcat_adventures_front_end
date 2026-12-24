@@ -109,7 +109,7 @@ Component files never declare module-level constants. Every constant goes in `sr
   ```
 
 - **MUI icons:** `@mui/icons-material` may be imported only inside client components (files with `'use client'`), with named imports (`import {Casino, Hiking} from '@mui/icons-material'`). A server component that needs an icon uses a custom icon instead. Nothing is ever imported from `@mui/material`.
-- **Sizing and color** come only from CSS Modules: set `font-size` and `color` on a wrapper or a `className`. Custom icons follow them through `1em` and `currentColor`. MUI icons follow them with `fontSize='inherit'`; target them with a child selector on a module class (`.PanelWithIcon > svg {font-size: 80px; color: var(...);}`), because a plain `className` on an MUI icon can lose to MUI's own class of the same specificity. Never use `sx`, `style` or `styled`.
+- **Sizing and color** come only from CSS Modules: set `font-size` and `color` on a wrapper or a `className`. Custom icons follow them through `1em` and `currentColor`. MUI icons follow them with `fontSize='inherit'` inside a wrapper whose class sets `font-size` and `color`. Set them on the wrapper, not on the icon's own `className`, which can lose to MUI's class of the same specificity. Never use `sx`, `style` or `styled`.
 - **Icon maps** (platform to icon) live in `constants.tsx` as `new Map([[ENUM.value, <Icon key='...' />]])` (see `SOCIAL_MEDIA_ICONS`).
 
 ## 8. Reference example

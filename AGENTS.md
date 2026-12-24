@@ -112,7 +112,7 @@ The user pushes; you prepare the commits. In a release, record the last good ver
 ## Working on the CMS
 
 - **Who:** only the main agent, and only when the user asks. Subagents never change the CMS.
-- **How:** content edits go through the WordPress REST API. The account and where its credentials are kept are described in the workspace `CLAUDE.md` one folder up. Read the credentials with `grep`/`cut`, never `source` them, and never print them. This repo is public: never write user names, credentials or their paths in it.
+- **How:** content edits go through the WordPress REST API. The account and where its credentials are kept are described in the workspace's `server-notes/blackcat-adventures.com.md`, one folder up. Read the credentials with `grep`/`cut`, never `source` them, and never print them. This repo is public: never write user names, credentials or their paths in it.
 - **Login limits:** the CMS bans an IP for 24 hours after 3 failed logins, and REST API calls with a wrong password count. If one authenticated request fails with 401 or 403, stop and check the credentials with the user before trying again.
 - **Content edits:** show the user the change (before and after) and get approval before every write. New entries start as drafts unless the user says to publish.
 - **Content-model changes:** the REST API can't create post types or ACF field groups. `database-specialist` writes the spec and the ACF JSON; after the user approves it, the user imports it in WordPress. Details in `database-rules.md` section 2.
@@ -124,7 +124,7 @@ The user pushes; you prepare the commits. In a release, record the last good ver
 
 ## Production server
 
-- **Access:** the front end and the CMS run on one DigitalOcean droplet. Reach it with the SSH alias from the local SSH config: `ssh -o BatchMode=yes blackcat-claude "<command>"`. The alias logs in as a read-only user. The server details are in the workspace `CLAUDE.md` one folder up. This repo is public: never write the server's IP address, user names or key paths in it.
+- **Access:** the front end and the CMS run on one DigitalOcean droplet. Reach it with the SSH alias from the local SSH config: `ssh -o BatchMode=yes blackcat-claude "<command>"`. The alias logs in as a read-only user. The server details are in the workspace's `server-notes/blackcat-adventures.com.md`, one folder up. This repo is public: never write the server's IP address, user names or key paths in it.
 - **SSH limits:** the server bans IPs that open too many SSH connections. Put all checks into one `ssh` call, and make no more than about 3 connections in 5 minutes. If `ssh` times out but `curl -sI https://cms.blackcat-adventures.com` works, the IP is blocked: tell the user and wait at least 10 minutes.
 - **The app:** the server runs the committed `.next/standalone/server.js` with pm2 on port 3000, behind Apache. The read-only user can't see pm2's status or logs.
 - **Secrets:** never read or print `.env` files, `wp-config.php` or other secrets on the server, even where file permissions allow it.
