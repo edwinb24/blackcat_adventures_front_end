@@ -21,7 +21,7 @@ Black Cat Adventures website (blackcat-adventures.com): TTRPG modules, organized
 | Content-model migrations | `.claude/rules/database/migration-rules.md` |
 | Testing: tools, configuration, placement, style | `.claude/rules/testing/testing-rules.md` |
 | Testing: required tests and coverage thresholds | `.claude/rules/testing/test-coverage-rules.md` |
-| Preparing a release commit | `.claude/skills/prepare-release/SKILL.md` (run it with `/prepare-release`) |
+| Releases | the `release` skill of the Active Projects workspace (`../.agents/skills/release/SKILL.md`, with this site's checks in `../.claude/skills/release/blackcat.md`) |
 | Subagent definitions | `.codex/agents/*.toml` |
 | Permission guardrails (package installs, builds, protected files) | `.claude/settings.json` |
 
@@ -60,11 +60,18 @@ Only the main agent changes the CMS, and only when the user asks. Subagents neve
 4. **Small edits.** For a trivial edit (a typo, a one-line change) you may work directly, but you must still follow every rule and still run `code-reviewer` on the change.
 5. **Surface approvals.** Package proposals, CMS changes, `next.config.ts` changes and new `package.json` scripts all go to the user for approval. Never approve them on the user's behalf.
 
+## Task sizes and merging
+
+Every change goes through a pull request into `main`, whatever its size (tiny, small, medium or large).
+
+- **Verified:** in small, medium and large tasks, the success criteria in Highground Manager are a checklist. `code-reviewer` ticks each line it confirmed, and the task is verified when every line is ticked.
+- **Merging:** leave the pull request open. Claude's `merging-agent` merges tiny and small tasks or makes them medium, and the user merges the rest.
+
 ## Non-negotiables (details in `general-rules.md`)
 
 - **Formatting:** 4 spaces, no semicolons, single quotes (JSX attributes too), `{noBracketSpacing}`, trailing commas, `x => ...`, 80 columns.
 - **Names:** long, descriptive names, with no abbreviations and no word-plus-abbreviation mixes (`ind` → `index`, `deltaMs` → `timeSincePreviousFrame`). Routes are kebab-case, component folders snake_case, components PascalCase, constants and enums UPPER_SNAKE_CASE. GraphQL operations follow this project's own format (`api-rules.md` section 1).
-- **Comments:** a one-line purpose comment above every named function, and no other comments. Any other comment an agent thinks is truly necessary goes to the main agent for a decision. The main agent lists every such request, with its location and decision, at the end of the reply (see `general-rules.md` section 9).
+- **Comments:** a one-line purpose comment above every named function, and no other comments. Any other comment an agent thinks is truly necessary goes to the main agent for a decision. The main agent reports every such request (see `general-rules.md` section 9).
 - **Shared locations:** types in `src/app/SharedTypes.ts`, all constants in `src/app/utils/constants.tsx`, helpers in `src/app/utils/<domain>Handler.ts`, icons in `src/app/utils/icons/`. Imports use the aliases `@/components/...`, `@/shared_components/...`, `@/utils/...` and `@/SharedTypes`.
 - **CMS HTML:** always through `parseCmsHtml()` from `@/utils/htmlHandler`, which sanitizes it. Never call `html-react-parser` directly and never use `dangerouslySetInnerHTML`.
 - **Styling:** plain CSS only. Custom icons are plain `<svg>` components, and MUI icons are used only inside client components. Fonts load only with `next/font` in `src/app/layout.tsx`. The only media query for new CSS is `@media only screen and (max-width: 850px)`. Legacy CSS values are changed only in visual tasks, with before and after screenshots.
@@ -73,11 +80,11 @@ Only the main agent changes the CMS, and only when the user asks. Subagents neve
   - Before proposing a package, evaluate adoption, maintenance, reliability, security and compatibility.
   - Only propose packages with 10,000+ weekly downloads. If none qualifies, ask the user for suggestions.
 - **Protected files:** never hand-edit generated GraphQL files, `.next/standalone/`, `yarn.lock` or `.env*`.
-- **Builds:** the only build you may run is `yarn build:standalone`. It rewrites the committed `.next/standalone/`, which the server runs. Never run plain `yarn build` or `next build`: they also write `.next/standalone/` but leave out its static files. (GitHub Actions runs `yarn build` as a check, so the script stays.) For verification, use `yarn lint` and `yarn typecheck`.
+- **Builds:** only a release builds, with `yarn build:standalone`. Tasks never build. It rewrites the committed `.next/standalone/`, which the server runs. Never run plain `yarn build` or `next build`: they also write `.next/standalone/` but leave out its static files. (GitHub Actions runs `yarn build` as a check, so the script stays.) For verification, use `yarn lint` and `yarn typecheck`.
 
 ## Commands
 
-`yarn dev` · `yarn build:standalone` · `node .next/standalone/server.js` (run the standalone build) · `yarn lint` · `yarn typecheck` · `yarn codegen` (needs the CMS to be reachable) · `yarn jest` (once installed) · `yarn playwright test` (once installed)
+`yarn dev` · `yarn build:standalone` (releases only) · `node .next/standalone/server.js` (run the standalone build) · `yarn lint` · `yarn typecheck` · `yarn codegen` (needs the CMS to be reachable) · `yarn jest` (once installed) · `yarn playwright test` (once installed)
 
 ### Suggesting commands with values to replace
 
@@ -96,17 +103,16 @@ Make sure to replace `<module_slug>` with the slug of the module page you want t
 
 ## Preparing a release
 
-The user pushes; you prepare the commits. When the user asks for a release (or to get changes ready to push), follow the steps in `.claude/skills/prepare-release/SKILL.md`. A request to prepare a release is also the approval for the `yarn build:standalone` it runs.
+The user pushes; you prepare the commits. In a release, record the last good version (phase 2, step 1 of the skill), then give the user the filled-in push and pull request commands, because Codex has no GitHub credentials on this computer. When the user asks for a release, follow the `release` skill of the Active Projects workspace (`../.agents/skills/release/SKILL.md`, with this site's checks in `../.claude/skills/release/blackcat.md`). Where that skill isn't available (for example in a cloud session), follow "Deploy on Digital Ocean with Apache" in `README.md`. A request for a release is also the approval for the `yarn build:standalone` it runs. The user merges the release pull request.
 
-- **The server runs the committed build.** On every push to `prod` (a release pull request from `main`, merged with a merge commit), the workflow `.github/workflows/deploy.yml` type checks and test-builds the code, then the server runs `git pull --ff-only`, clears its route cache and restarts the app with pm2. The workflow has no path filter: every push to `prod` deploys, including pushes that only change documentation.
-- **Source changes need a new build.** Commit the source changes first, then a separate "Standalone build" commit with the output of `yarn build:standalone`.
+- **The server runs the committed build.** On every push to `prod` (a release pull request, merged with a merge commit), the workflow `.github/workflows/deploy.yml` type checks and test-builds the code, then the server runs `git pull --ff-only`, clears its route cache and restarts the app with pm2. The workflow has no path filter: every push to `prod` deploys, including pushes that only change documentation.
+- **One build per release.** Source changes reach `main` through task pull requests, without a build. A release builds once from the latest `main`, commits only `.next/standalone/` on a `release/<release_date>` branch, then opens the release pull request from that branch into `prod`. The build never goes into `main`.
 - **CMS edits don't need a release.** Pages are prebuilt and refresh from the CMS every 60 seconds, so a change made in WordPress shows on the site within about a minute, after one visit (`backend-rules.md` section 4).
-- **To test a build without releasing it,** restore the committed output afterwards: `git restore -- .next/standalone`, then remove the new untracked build files with `git clean -fd -- .next/standalone`.
 
 ## Working on the CMS
 
 - **Who:** only the main agent, and only when the user asks. Subagents never change the CMS.
-- **How:** content edits go through the WordPress REST API. The account and where its credentials are kept are described in the workspace `CLAUDE.md` one folder up. Read the credentials with `grep`/`cut`, never `source` them, and never print them. This repo is public: never write user names, credentials or their paths in it.
+- **How:** content edits go through the WordPress REST API. The account and where its credentials are kept are described in the workspace's `server-notes/blackcat-adventures.com.md`, one folder up. Read the credentials with `grep`/`cut`, never `source` them, and never print them. This repo is public: never write user names, credentials or their paths in it.
 - **Login limits:** the CMS bans an IP for 24 hours after 3 failed logins, and REST API calls with a wrong password count. If one authenticated request fails with 401 or 403, stop and check the credentials with the user before trying again.
 - **Content edits:** show the user the change (before and after) and get approval before every write. New entries start as drafts unless the user says to publish.
 - **Content-model changes:** the REST API can't create post types or ACF field groups. `database-specialist` writes the spec and the ACF JSON; after the user approves it, the user imports it in WordPress. Details in `database-rules.md` section 2.
@@ -118,12 +124,12 @@ The user pushes; you prepare the commits. When the user asks for a release (or t
 
 ## Production server
 
-- **Access:** the front end and the CMS run on one DigitalOcean droplet. Reach it with the SSH alias from the local SSH config: `ssh -o BatchMode=yes blackcat-claude "<command>"`. The alias logs in as a read-only user. The server details are in the workspace `CLAUDE.md` one folder up. This repo is public: never write the server's IP address, user names or key paths in it.
+- **Access:** the front end and the CMS run on one DigitalOcean droplet. Reach it with the SSH alias from the local SSH config: `ssh -o BatchMode=yes blackcat-claude "<command>"`. The alias logs in as a read-only user. The server details are in the workspace's `server-notes/blackcat-adventures.com.md`, one folder up. This repo is public: never write the server's IP address, user names or key paths in it.
 - **SSH limits:** the server bans IPs that open too many SSH connections. Put all checks into one `ssh` call, and make no more than about 3 connections in 5 minutes. If `ssh` times out but `curl -sI https://cms.blackcat-adventures.com` works, the IP is blocked: tell the user and wait at least 10 minutes.
 - **The app:** the server runs the committed `.next/standalone/server.js` with pm2 on port 3000, behind Apache. The read-only user can't see pm2's status or logs.
 - **Secrets:** never read or print `.env` files, `wp-config.php` or other secrets on the server, even where file permissions allow it.
 - **Changes:** for anything that changes the server (restarts, editing files, installs, deploys by hand), describe it and give the user the command to run as their own account. Don't ask them to widen the read-only user's permissions. The manual deploy steps are in `README.md`.
-- **After a deploy:** check every route over HTTPS. Use SSH only if HTTPS checks can't answer the question.
+- **After a release:** follow phase 3 of the `release` skill: one read-only SSH call for the live version, then every route over HTTPS. For any other check of the site, use SSH only if HTTPS checks can't answer the question.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

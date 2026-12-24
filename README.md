@@ -8,7 +8,7 @@ The project consists of two sections:
 
 This is a Next.js application, with as much content as possible coming from Apollo GraphQL endpoints served from the back-end. The front-end code is in TypeScript and, as much as possible, manually desing (I don’t oppose the use of libraries, but I enjoy the problem solving of designing UI elements and small pieces of functionality myself). The front-end uses html-react-parser to display the HTML coming from the back-end. html-react-parser does not sanitize HTML, so all CMS HTML goes through `parseCmsHtml` (`src/app/utils/htmlHandler.ts`), which removes scripts, event handlers and unsafe URLs. Apart from that, the typing for the back-end is automatically inferred through Apollo and uses a cache-first policy.
 
-**Note:** If you check below, you will notice this project is build through a standalone command; this is again to keep cost low as the build command for Next.js is infamously ram heavy. The build is done locally and committed. A GitHub Actions workflow (`.github/workflows/deploy.yml`) type checks and test-builds the code on each push to `prod` (a release pull request from `main`), then pulls the committed build on the server and restarts pm2.
+**Note:** If you check below, you will notice this project is build through a standalone command; this is again to keep cost low as the build command for Next.js is infamously ram heavy. The build is done locally and committed. A GitHub Actions workflow (`.github/workflows/deploy.yml`) type checks and test-builds the code on each push to `prod` (a release pull request), then pulls the committed build on the server and restarts pm2.
 
 
 **The back-end (a headless WordPress API)**
@@ -64,13 +64,41 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 
 ## Deploy on Digital Ocean with Apache
 
-1. Build application locally using the command:
+Task pull requests into `main` carry source changes only. A release builds the app **once**, from the latest `main`, so the build always matches the code being released.
+
+**Who merges:** tiny and small task pull requests go to a merging agent (Claude Opus), which is never the agent that worked on the change or verified it. It merges them into `main` with the `model-edwinb24` account, or makes the task medium, so that the developer reviews and merges it. The required check passes first. The developer merges medium and large tasks, any change to `.github/`, a `CLAUDE.md`, an `AGENTS.md`, `.claude/`, `.codex/` or `.agents/`, and every release pull request into `prod`.
+
+1. Start a release branch from the latest `main`, and merge `prod` into it so that the release pull request has no conflict:
+   ```
+   git fetch origin && git checkout -b release/<release_date> --no-track origin/main && git merge --no-edit origin/prod
+   git diff --quiet origin/main HEAD -- ':/' ':(top,exclude).next/standalone' && echo CLEAN
+   ```
+   Make sure to replace `<release_date>` with today's date, for example `2026-12-03`. The last command must print `CLEAN`. If it doesn't, or the merge has a conflict, `prod` has a change that `main` doesn't have: put that change into `main` with a task pull request first, then start again.
+2. Check that the contact form key is in `.env`. This command must print `1`; otherwise stop, because the contact form in the build can't send:
+   ```
+   grep -c '^NEXT_PUBLIC_W3FORMS_ACCESS_KEY=.' .env
+   ```
+   Then build the standalone app:
    ```
    yarn build:standalone
    ```
-This will build the application standalone. The standalone build is saved to the `.next/` directory, but it is not part of the git ignore, so it will show when commiting the code to GitHub.
+3. Test the build: start `node server.js` from `.next/standalone` and check the main pages on http://localhost:3000. Stop the server.
+4. Commit **only the `.next/standalone` folder** and push the branch:
+   ```
+   git add -A .next/standalone
+   git commit -m "Standalone build for the <release_date> release"
+   git push -u origin release/<release_date>
+   ```
+   Make sure to replace `<release_date>` with the same date as in step 1. `-A` also stages the build files that the new build deleted. The build goes into `prod` only, so `main` keeps an older `.next/standalone`.
 
-2. Push changes on main. This doesn't deploy. To release, open a pull request from `main` into `prod` on GitHub (**Pull requests → New pull request**, base `prod`, compare `main`) and merge it with **Create a merge commit**, never squash or rebase. The merge pushes to `prod`, and the GitHub Actions workflow checks the code, then deploys automatically. To deploy manually, merge the release pull request first, then run these commands on the server as the `deployer` user:
+   > **CAUTION:** The deploy uses the committed `.next/standalone` folder as it is. Without a new build, the old build goes to production again.
+
+5. Open the release pull request from the release branch into `prod`:
+   ```
+   gh pr create --base prod --head release/<release_date> --title "Release <release_date>" --body "Release main to prod"
+   ```
+   Make sure to replace `<release_date>` with the same date as in step 1. On GitHub, the comparison `main...release/<release_date>` must show only `.next/standalone`.
+6. Merge it with **Create a merge commit**, never squash or rebase. GitHub shows it as blocked by "Prod Owner Only", so tick the bypass option. The merge pushes to `prod`, and the GitHub Actions workflow checks the code, then deploys automatically. To deploy manually, merge the release pull request first, then run these commands on the server as the `deployer` user:
 
    ```
    cd /var/www/blackcat_adventures_front_end/
@@ -78,9 +106,9 @@ This will build the application standalone. The standalone build is saved to the
    rm -rf .next/standalone/.next/server/route-cache/
    ```
    
-3. Run the application in port 3000 with pm2 so it remains alive even after the terminal is close
+7. Run the application in port 3000 with pm2 so it remains alive even after the terminal is close
    ```
    pm2 restart blackcat-adventures
    ```
 
-4. Verify the application is running successfully by checking the website.
+8. Verify the application on https://blackcat-adventures.com: `/`, `/about-us`, `/contact-us`, `/dming-services`, `/module`, one module page and `/organized-events` open without an error message, and a module page that doesn't exist returns 404.

@@ -40,13 +40,13 @@ These extend `.claude/rules/general-rules.md` and `backend-rules.md`.
       GetAllEventsQuery,
       GetAllEventsQueryVariables
   > = gql`
-      query getAllEvents($id: ID!, $first: Int!) {
+      query getAllEvents($id: ID!) {
           post(id: $id) {
               id
               title
               content(format: RENDERED)
           }
-          events(first: $first) {
+          events {
               nodes {
                   id
                   title
@@ -69,9 +69,9 @@ These extend `.claude/rules/general-rules.md` and `backend-rules.md`.
 
 ## 2. WPGraphQL best practices
 
-- **Variables, never interpolation.** Pass values through typed variables (`$id: ID!`, `$slug: ID!`, `$first: Int!`). Never interpolate values into the `gql` template.
+- **Variables, never interpolation.** Pass values through typed variables (`$id: ID!`, `$slug: ID!`). Never interpolate values into the `gql` template.
 - **Request only what the UI uses.** Every node includes `id`, which Apollo needs for cache normalization. `__typename` is added automatically.
-- **Paginate connections.** Always set `first:`. WPGraphQL returns 10 items by default and caps at 100. For more than 100, use cursor pagination (`pageInfo {hasNextPage endCursor}` with `after:`). The existing queries for `modules`, `events`, `posts` and `socialMediaLinks` don't set `first:` yet, so they return at most 10 items. Add it when you modify them, and say in your report that the page can now show more items.
+- **Set `first:` only when a requirement names a limit** (user decision, 2026-12-24, as in Digital Solutions). Without `first:`, WPGraphQL returns at most 10 items, so tell the user when a list may grow past 10. Past 100 items, use cursor pagination (`pageInfo {hasNextPage endCursor}` with `after:`).
 - **Look up single nodes** by global ID (constants `*_PAGE_ID`) or by slug with `idType` (`module(id: $slug, idType: SLUG)`). Dynamic routes use the slug.
 - **ACF fields** are read through their GraphQL field-group name (`moduleFields { ... }`, `eventFields { ... }`). Use the exact field names from the schema. Never guess. The content model is in `database/database-rules.md` section 4.
 - **CMS HTML fields** (`content(format: RENDERED)`, `description`, `shortDescription`) arrive as HTML strings. The UI renders them with `parseCmsHtml(...)`.

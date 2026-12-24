@@ -80,7 +80,7 @@ These extend `.claude/rules/general-rules.md`, whose naming and enum rules apply
 ## 5. Performance and operations
 
 - **Filter with taxonomies.** Use them instead of filtering on meta fields (`meta_query` is slow at scale).
-- **Bound every list query** with `first:`. Use cursor pagination beyond 100 items.
+- **List size:** queries set `first:` only when a requirement names a limit (`backend/api-rules.md` section 2). Use cursor pagination beyond 100 items.
 - **Caching:** the front end refreshes each prebuilt page at most once every 60 seconds, and only when someone visits it. One refresh costs about 3 GraphQL requests. Module pages query the CMS on every visit.
 - **Security:** WPGraphQL exposes only the types and fields the site needs. Public introspection stays on while `yarn codegen` needs it (`backend/security-rules.md` section 4). Accounts have the least privilege they need. A backup exists before any content-model change.
 
