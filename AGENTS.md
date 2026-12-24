@@ -21,7 +21,7 @@ Black Cat Adventures website (blackcat-adventures.com): TTRPG modules, organized
 | Content-model migrations | `.claude/rules/database/migration-rules.md` |
 | Testing: tools, configuration, placement, style | `.claude/rules/testing/testing-rules.md` |
 | Testing: required tests and coverage thresholds | `.claude/rules/testing/test-coverage-rules.md` |
-| Releases | the `release` skill of the Active Projects workspace (`../.agents/skills/release/SKILL.md`, with this site's checks in its `blackcat.md`) |
+| Releases | the `release` skill of the Active Projects workspace (`../.agents/skills/release/SKILL.md`, with this site's checks in `../.claude/skills/release/blackcat.md`) |
 | Subagent definitions | `.codex/agents/*.toml` |
 | Permission guardrails (package installs, builds, protected files) | `.claude/settings.json` |
 
@@ -103,7 +103,7 @@ Make sure to replace `<module_slug>` with the slug of the module page you want t
 
 ## Preparing a release
 
-The user pushes; you prepare the commits. In a release, stop after the build commit and give the user the filled-in push and pull request commands, because Codex has no GitHub credentials on this computer. When the user asks for a release, follow the `release` skill of the Active Projects workspace (`../.agents/skills/release/SKILL.md`, with this site's checks in its `blackcat.md`). Where that skill isn't available (for example in a cloud session), follow "Deploy on Digital Ocean with Apache" in `README.md`. A request for a release is also the approval for the `yarn build:standalone` it runs. The user merges the release pull request.
+The user pushes; you prepare the commits. In a release, record the last good version (phase 2, step 1 of the skill), then give the user the filled-in push and pull request commands, because Codex has no GitHub credentials on this computer. When the user asks for a release, follow the `release` skill of the Active Projects workspace (`../.agents/skills/release/SKILL.md`, with this site's checks in `../.claude/skills/release/blackcat.md`). Where that skill isn't available (for example in a cloud session), follow "Deploy on Digital Ocean with Apache" in `README.md`. A request for a release is also the approval for the `yarn build:standalone` it runs. The user merges the release pull request.
 
 - **The server runs the committed build.** On every push to `prod` (a release pull request, merged with a merge commit), the workflow `.github/workflows/deploy.yml` type checks and test-builds the code, then the server runs `git pull --ff-only`, clears its route cache and restarts the app with pm2. The workflow has no path filter: every push to `prod` deploys, including pushes that only change documentation.
 - **One build per release.** Source changes reach `main` through task pull requests, without a build. A release builds once from the latest `main`, commits only `.next/standalone/` on a `release/<release_date>` branch, then opens the release pull request from that branch into `prod`. The build never goes into `main`.
