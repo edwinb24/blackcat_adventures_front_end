@@ -109,7 +109,8 @@ Task pull requests into `main` carry source changes only. A release builds the a
 
    ```
    cd /var/www/blackcat_adventures_front_end/ \
-     && test -f /var/www/.env && test -r /var/www/.env && test -s /var/www/.env \
+     && test -f /var/www/.env && test -r /var/www/.env \
+     && test -s /var/www/.env \
      && git pull --ff-only origin prod \
      && install -m 600 /var/www/.env .next/standalone/.env \
      && rm -rf .next/standalone/.next/server/route-cache/
