@@ -43,6 +43,13 @@ Put these values in a `.env` file in the root directory (the file is ignored by 
 | `NEXT_PUBLIC_W3FORMS_ACCESS_KEY` | Yes | Web3Forms key for the Contact Us form. It is a public key, inlined into the browser bundle at build time. |
 | `GRAPHQL_URL` | No | GraphQL endpoint of the CMS. The default is `https://cms.blackcat-adventures.com/graphql`. |
 
+In production, the values that the server reads are in `/var/www/.env` on the server, outside the repository. Each deploy copies that file to `.next/standalone/.env`, because Next.js reads `.env` from the folder of `server.js` when the app starts. So:
+
+- A change to `/var/www/.env` has no effect until the next deploy, or until you copy the file and restart pm2 by hand (steps 6 and 7 of the deploy section).
+- `NEXT_PUBLIC_` values don't come from that file. The build copies them into the browser code, so they must be in the `.env` of the computer that runs `yarn build:standalone`.
+- A new server-only variable must be in `/var/www/.env` before the release that needs it.
+- A variable that pm2 already has for the app wins over the same variable in the file, because Next.js never overrides an existing one.
+
 ### Useful commands
 
 | Command | Use |
@@ -98,12 +105,15 @@ Task pull requests into `main` carry source changes only. A release builds the a
    gh pr create --base prod --head release/<release_date> --title "Release <release_date>" --body "Release main to prod"
    ```
    Make sure to replace `<release_date>` with the same date as in step 1. On GitHub, the comparison `main...release/<release_date>` must show only `.next/standalone`.
-6. Merge it with **Create a merge commit**, never squash or rebase. GitHub shows it as blocked by "Prod Owner Only", so tick the bypass option. The merge pushes to `prod`, and the GitHub Actions workflow checks the code, then deploys automatically. To deploy manually, merge the release pull request first, then run these commands on the server as the `deployer` user:
+6. Merge it with **Create a merge commit**, never squash or rebase. GitHub shows it as blocked by "Prod Owner Only", so tick the bypass option. The merge pushes to `prod`, and the GitHub Actions workflow checks the code, then deploys automatically: it pulls the build, copies `/var/www/.env` into it, clears the route cache and restarts pm2. It stops before the pull when `/var/www/.env` is missing, empty or not readable. To deploy manually, merge the release pull request first, then run these commands on the server as the `deployer` user:
 
    ```
-   cd /var/www/blackcat_adventures_front_end/
-   git pull --ff-only origin prod
-   rm -rf .next/standalone/.next/server/route-cache/
+   cd /var/www/blackcat_adventures_front_end/ \
+     && test -f /var/www/.env && test -r /var/www/.env \
+     && test -s /var/www/.env \
+     && git pull --ff-only origin prod \
+     && install -m 600 /var/www/.env .next/standalone/.env \
+     && rm -rf .next/standalone/.next/server/route-cache/
    ```
    
 7. Run the application in port 3000 with pm2 so it remains alive even after the terminal is close
