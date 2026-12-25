@@ -75,8 +75,20 @@ jobs:
 
                     cd /var/www/blackcat_adventures_front_end/
 
+                    # Stop before the pull if the environment file is missing,
+                    # empty or not readable. The live site stays as it is.
+                    if [ ! -r /var/www/.env ] || [ ! -s /var/www/.env ]; then
+                        echo "ERROR: /var/www/.env is missing, empty or not readable."
+                        exit 1
+                    fi
+
                     echo "Pulling latest changes..."
                     git pull --ff-only origin prod
+
+                    # Next.js reads .env from the folder of server.js when it
+                    # starts, so copy the file BEFORE the restart.
+                    echo "Copying the environment file..."
+                    install -m 600 /var/www/.env .next/standalone/.env
 
                     # Clear the cache BEFORE the restart, so that the new
                     # server process does not serve old cached pages.
