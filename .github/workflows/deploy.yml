@@ -77,7 +77,7 @@ jobs:
 
                     # Stop before the pull if the environment file is missing,
                     # empty or not readable. The live site stays as it is.
-                    if [ ! -r /var/www/.env ] || [ ! -s /var/www/.env ]; then
+                    if [ ! -f /var/www/.env ] || [ ! -r /var/www/.env ] || [ ! -s /var/www/.env ]; then
                         echo "ERROR: /var/www/.env is missing, empty or not readable."
                         exit 1
                     fi

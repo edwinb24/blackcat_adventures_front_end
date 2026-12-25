@@ -43,11 +43,12 @@ Put these values in a `.env` file in the root directory (the file is ignored by 
 | `NEXT_PUBLIC_W3FORMS_ACCESS_KEY` | Yes | Web3Forms key for the Contact Us form. It is a public key, inlined into the browser bundle at build time. |
 | `GRAPHQL_URL` | No | GraphQL endpoint of the CMS. The default is `https://cms.blackcat-adventures.com/graphql`. |
 
-In production, the values are in `/var/www/.env` on the server, outside the repository. Each deploy copies that file to `.next/standalone/.env`, because Next.js reads `.env` from the folder of `server.js` when the app starts. So:
+In production, the values that the server reads are in `/var/www/.env` on the server, outside the repository. Each deploy copies that file to `.next/standalone/.env`, because Next.js reads `.env` from the folder of `server.js` when the app starts. So:
 
 - A change to `/var/www/.env` has no effect until the next deploy, or until you copy the file and restart pm2 by hand (steps 6 and 7 of the deploy section).
 - `NEXT_PUBLIC_` values don't come from that file. The build copies them into the browser code, so they must be in the `.env` of the computer that runs `yarn build:standalone`.
 - A new server-only variable must be in `/var/www/.env` before the release that needs it.
+- A variable that pm2 already has for the app wins over the same variable in the file, because Next.js never overrides an existing one.
 
 ### Useful commands
 
@@ -108,7 +109,7 @@ Task pull requests into `main` carry source changes only. A release builds the a
 
    ```
    cd /var/www/blackcat_adventures_front_end/ \
-     && test -r /var/www/.env && test -s /var/www/.env \
+     && test -f /var/www/.env && test -r /var/www/.env && test -s /var/www/.env \
      && git pull --ff-only origin prod \
      && install -m 600 /var/www/.env .next/standalone/.env \
      && rm -rf .next/standalone/.next/server/route-cache/
